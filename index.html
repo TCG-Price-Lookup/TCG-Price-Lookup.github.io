@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TCG Price Lookup — One API for Every Trading Card Game</title>
+  <meta name="description" content="Live trading card prices for Pokémon, MTG, Yu-Gi-Oh, Lorcana, One Piece, Star Wars: Unlimited, and Flesh and Blood. TCGPlayer market prices, eBay sold averages, PSA / BGS / CGC graded comps — all from a single REST API.">
+  <link rel="canonical" href="https://tcgpricelookup.com/tcg-api">
+
+  <meta property="og:title" content="TCG Price Lookup — One API for Every Trading Card Game">
+  <meta property="og:description" content="Live trading card prices across Pokémon, MTG, Yu-Gi-Oh, Lorcana, One Piece, SWU, and Flesh and Blood. Free tier included.">
+  <meta property="og:url" content="https://tcgpricelookup.com/tcg-api">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <style>
+    :root {
+      --bg: #0f0a1f;
+      --bg-card: #1a1430;
+      --border: #2d2447;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #9333ea;
+      --primary-light: #a855f7;
+      --accent: #f59e0b;
+      --max-width: 1100px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--primary-light); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: var(--max-width); margin: 0 auto; padding: 0 24px; }
+
+    /* Hero */
+    header.hero {
+      padding: 96px 0 72px;
+      text-align: center;
+      background:
+        radial-gradient(ellipse at top, rgba(147, 51, 234, 0.18), transparent 60%),
+        radial-gradient(ellipse at bottom, rgba(245, 158, 11, 0.06), transparent 60%);
+      border-bottom: 1px solid var(--border);
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+      background: linear-gradient(180deg, #fff 30%, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p.lead {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      max-width: 700px;
+      margin: 0 auto 40px;
+    }
+    .cta-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-block;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--primary-light); }
+
+    /* Sections */
+    section { padding: 64px 0; border-bottom: 1px solid var(--border); }
+    section h2 {
+      font-size: 2rem;
+      margin-bottom: 12px;
+      letter-spacing: -0.01em;
+    }
+    section h2 + p { color: var(--text-muted); margin-bottom: 40px; max-width: 720px; }
+
+    /* Cards grid */
+    .cards {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .card h3 {
+      font-size: 1.125rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 12px; }
+    .card .links { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.875rem; }
+
+    /* Code block */
+    pre {
+      background: #0a0716;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.875rem;
+      line-height: 1.6;
+    }
+    code {
+      font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+      background: rgba(147, 51, 234, 0.12);
+      color: var(--primary-light);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.875em;
+    }
+    pre code { background: transparent; padding: 0; color: var(--text); }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+    .game-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      text-align: center;
+      font-weight: 600;
+      transition: border-color 0.15s;
+    }
+    .game-tile:hover { border-color: var(--primary); text-decoration: none; }
+    .game-tile small { display: block; color: var(--text-muted); font-weight: 400; font-size: 0.75rem; margin-top: 4px; }
+
+    footer {
+      padding: 48px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+    footer a { color: var(--text-muted); }
+    footer .links { margin-top: 12px; display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+  </style>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TCG Price Lookup API",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "any",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD",
+      "description": "Free tier: 10,000 requests per month"
+    },
+    "url": "https://tcgpricelookup.com/tcg-api",
+    "sameAs": [
+      "https://github.com/TCG-Price-Lookup",
+      "https://www.npmjs.com/package/@tcgpricelookup/sdk",
+      "https://pypi.org/project/tcglookup/",
+      "https://crates.io/crates/tcglookup",
+      "https://packagist.org/packages/tcgpricelookup/sdk"
+    ]
+  }
+  </script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="container">
+    <h1>One API for every trading card game</h1>
+    <p class="lead">
+      Live prices for <strong>Pokémon, MTG, Yu-Gi-Oh, Lorcana, One Piece, Star Wars: Unlimited,</strong> and <strong>Flesh and Blood</strong> — TCGPlayer market data, real eBay sold averages, and PSA / BGS / CGC graded comps. All from a single REST endpoint.
+    </p>
+    <div class="cta-row">
+      <a href="https://tcgpricelookup.com/tcg-api" class="btn btn-primary">Get a free API key</a>
+      <a href="https://github.com/TCG-Price-Lookup" class="btn btn-secondary">Browse on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<section id="sdks">
+  <div class="container">
+    <h2>Official SDKs</h2>
+    <p>Native client libraries with idiomatic conventions, typed errors, and automatic batch chunking.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>📦 JavaScript / TypeScript</h3>
+        <p>Native <code>fetch</code>, ESM + CJS, zero deps. Works in Node 18+, browsers, Bun, Deno, Cloudflare Workers.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcglookup-js">GitHub</a>
+          <a href="https://www.npmjs.com/package/@tcgpricelookup/sdk">npm</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🐍 Python</h3>
+        <p>Built on httpx. Python 3.9+, sync API, typed exception hierarchy, context manager support.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcglookup-py">GitHub</a>
+          <a href="https://pypi.org/project/tcglookup/">PyPI</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🐹 Go</h3>
+        <p>Stdlib <code>net/http</code>, zero third-party deps, functional options, typed error wrappers.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcglookup-go">GitHub</a>
+          <a href="https://pkg.go.dev/github.com/TCG-Price-Lookup/tcglookup-go">pkg.go.dev</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🦀 Rust</h3>
+        <p>Async with <code>reqwest</code> + <code>tokio</code>. Builder pattern, typed Error enum.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcglookup-rs">GitHub</a>
+          <a href="https://crates.io/crates/tcglookup">crates.io</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🐘 PHP</h3>
+        <p>PHP 8.1+, Guzzle, PSR-4, typed exception hierarchy.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcglookup-php">GitHub</a>
+          <a href="https://packagist.org/packages/tcgpricelookup/sdk">Packagist</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>💻 Terminal CLI</h3>
+        <p>Live prices in your shell. Search, lookup, history, JSON output for scripting.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcglookup-cli">GitHub</a>
+          <a href="https://www.npmjs.com/package/tcglookup">npm</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="container">
+    <h2>30-second quickstart</h2>
+    <p>Get a free API key at <a href="https://tcgpricelookup.com/tcg-api">tcgpricelookup.com/tcg-api</a>, then:</p>
+
+    <h3 style="margin: 24px 0 12px; font-size: 1rem; color: var(--text-muted);">JavaScript / TypeScript</h3>
+<pre><code>import { TcgLookupClient } from "@tcgpricelookup/sdk";
+
+const client = new TcgLookupClient({ apiKey: "tlk_live_..." });
+const results = await client.cards.search({ q: "charizard", game: "pokemon" });</code></pre>
+
+    <h3 style="margin: 24px 0 12px; font-size: 1rem; color: var(--text-muted);">Python</h3>
+<pre><code>from tcglookup import TcgLookupClient
+
+client = TcgLookupClient(api_key="tlk_live_...")
+results = client.cards.search(q="charizard", game="pokemon")</code></pre>
+
+    <h3 style="margin: 24px 0 12px; font-size: 1rem; color: var(--text-muted);">CLI</h3>
+<pre><code>npm install -g tcglookup
+tcglookup search "blue-eyes white dragon" --game yugioh</code></pre>
+  </div>
+</section>
+
+<section id="games">
+  <div class="container">
+    <h2>Supported games</h2>
+    <p>Eight major trading card games, one API. Use these slugs in the <code>game</code> parameter.</p>
+    <div class="games-grid">
+      <a href="https://tcgpricelookup.com/pokemon" class="game-tile">Pokémon<small>pokemon</small></a>
+      <a href="https://tcgpricelookup.com/pokemon-japan" class="game-tile">Pokémon Japan<small>pokemon-jp</small></a>
+      <a href="https://tcgpricelookup.com/mtg" class="game-tile">Magic: The Gathering<small>mtg</small></a>
+      <a href="https://tcgpricelookup.com/yugioh" class="game-tile">Yu-Gi-Oh!<small>yugioh</small></a>
+      <a href="https://tcgpricelookup.com/lorcana" class="game-tile">Disney Lorcana<small>lorcana</small></a>
+      <a href="https://tcgpricelookup.com/one-piece-card-game" class="game-tile">One Piece<small>onepiece</small></a>
+      <a href="https://tcgpricelookup.com/star-wars-unlimited" class="game-tile">Star Wars: Unlimited<small>swu</small></a>
+      <a href="https://tcgpricelookup.com/flesh-and-blood" class="game-tile">Flesh and Blood<small>fab</small></a>
+    </div>
+  </div>
+</section>
+
+<section id="ecosystem">
+  <div class="container">
+    <h2>Beyond the SDKs</h2>
+    <p>The TCG Price Lookup ecosystem also ships:</p>
+    <div class="cards">
+      <div class="card">
+        <h3>🤖 Discord bot</h3>
+        <p>Self-hosted bot with 21 slash commands: price lookup, alerts, portfolios, leaderboards, and more.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcg-discord-bot">GitHub</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📚 awesome-tcg</h3>
+        <p>Curated index of every TCG Price Lookup resource — SDKs, CLI, examples, tutorials, blog posts.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/awesome-tcg">GitHub</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🧪 Code examples</h3>
+        <p>Runnable samples in 8 languages — JS, Python, Go, Rust, PHP, Ruby, Java, C#.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcg-api-examples">GitHub</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📡 OpenAPI spec</h3>
+        <p>Hand-written OpenAPI 3.1 spec for every endpoint. Use with Swagger UI, Redoc, openapi-generator.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcg-api-openapi">GitHub</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📮 Postman collection</h3>
+        <p>Import and start hitting the API in 30 seconds. Includes a Newman-ready environment file.</p>
+        <div class="links">
+          <a href="https://github.com/TCG-Price-Lookup/tcg-api-postman">GitHub</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📝 Blog</h3>
+        <p>Tutorials, market analysis, rarity guides, listicles. New post every week.</p>
+        <div class="links">
+          <a href="https://tcgpricelookup.com/blog">tcgpricelookup.com/blog</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <strong>TCG Price Lookup</strong> — Live trading card prices for every major TCG.
+    <div class="links">
+      <a href="https://tcgpricelookup.com">tcgpricelookup.com</a>
+      <a href="https://tcgpricelookup.com/tcg-api">Get a free API key</a>
+      <a href="https://tcgpricelookup.com/blog">Blog</a>
+      <a href="https://github.com/TCG-Price-Lookup">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
